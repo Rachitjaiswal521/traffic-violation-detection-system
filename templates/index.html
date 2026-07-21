@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traffic Violation Scanner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="dot"></div>
+    <h1>Violation Scanner</h1>
+    <span class="tag">MODEL: YOLOv8 &middot; CLASSES: HELMET / TRIPLE-RIDING / PLATE</span>
+  </div>
+
+  <div class="wrap">
+    <p class="eyebrow">Upload &amp; Inspect</p>
+    <h2 class="headline">Drop a frame in.<br>We'll flag the violations.</h2>
+    <p class="sub">Upload a photo of a motorcycle rider. The model checks for missing helmets, triple-riding, and reads the plate on any flagged vehicle.</p>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div class="flash">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form id="uploadForm" action="/upload" method="POST" enctype="multipart/form-data">
+      <label class="scan-frame" id="dropZone" for="fileInput">
+        <span class="corner tl"></span>
+        <span class="corner tr"></span>
+        <span class="corner bl"></span>
+        <span class="corner br"></span>
+
+        <span class="icon" id="scanIcon">&#128247;</span>
+        <div class="primary-text" id="primaryText">Click to upload, or drag an image here</div>
+        <div class="secondary-text">JPG · PNG · WEBP — up to 16MB</div>
+
+        <div id="previewWrap">
+          <img id="previewImg" src="" alt="preview">
+          <div id="previewName"></div>
+        </div>
+      </label>
+      <input type="file" name="image" id="fileInput" accept="image/png, image/jpeg, image/webp, image/bmp" required>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>Run Detection</button>
+      </div>
+    </form>
+  </div>
+
+  <footer>TRAFFIC VIOLATION DETECTION &middot; LOCAL INFERENCE &middot; NO IMAGES LEAVE YOUR MACHINE</footer>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const previewWrap = document.getElementById('previewWrap');
+    const previewImg = document.getElementById('previewImg');
+    const previewName = document.getElementById('previewName');
+    const primaryText = document.getElementById('primaryText');
+    const scanIcon = document.getElementById('scanIcon');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showPreview(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        previewName.textContent = file.name;
+        previewWrap.style.display = 'block';
+        primaryText.textContent = 'Ready. Choose a different file to replace it.';
+        scanIcon.style.display = 'none';
+        submitBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      showPreview(e.target.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        fileInput.files = e.dataTransfer.files;
+        showPreview(file);
+      }
+    });
+
+    document.getElementById('uploadForm').addEventListener('submit', () => {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Scanning...';
+    });
+  </script>
+</body>
+</html>

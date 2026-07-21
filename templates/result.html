@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scan Result — Violation Scanner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="dot"></div>
+    <h1>Violation Scanner</h1>
+    <span class="tag">SCAN COMPLETE &middot; {{ timestamp }}</span>
+  </div>
+
+  <div class="wrap">
+    <p class="eyebrow">Scan Result</p>
+    <h2 class="headline">
+      {% if is_violation %}Violation detected.{% else %}Frame is clear.{% endif %}
+    </h2>
+    <p class="sub">
+      {% if is_violation %}
+        {{ violations|length }} violation{{ 's' if violations|length != 1 else '' }} flagged on this frame. Review the annotated image and detection log below.
+      {% else %}
+        No helmet or triple-riding violations were found in this image.
+      {% endif %}
+    </p>
+
+    <div class="verdict-banner {{ 'violation' if is_violation else 'clear' }}">
+      <span class="badge">{{ 'VIOLATION' if is_violation else 'CLEAR' }}</span>
+      <div>
+        <div class="verdict-text">
+          {% if is_violation %}
+            {{ violations|map(attribute='class')|unique|join(', ') }}
+          {% else %}
+            No rule violations found
+          {% endif %}
+        </div>
+        <div class="verdict-sub">
+          {% if is_violation and plate_detected %}
+            Plate detected — ready for challan generation
+          {% elif is_violation and not plate_detected %}
+            No plate detected in frame — challan cannot be auto-generated
+          {% else %}
+            {{ detections|length }} object{{ 's' if detections|length != 1 else '' }} detected total
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <img class="result-image" src="{{ result_image }}" alt="Annotated detection result">
+
+    <div class="ticket">
+      <div class="ticket-head">
+        <span class="label">Detection Log</span>
+        <span class="ts">{{ detections|length }} object{{ 's' if detections|length != 1 else '' }}</span>
+      </div>
+
+      {% if detections|length == 0 %}
+        <div class="empty-row">No objects detected above confidence threshold.</div>
+      {% else %}
+        {% for d in detections %}
+          <div class="detection-row">
+            <span>
+              <span class="swatch" style="background:
+                {%- if d.class == 'WithoutHelmet' -%} #e2402d
+                {%- elif d.class == 'TripleRiding' -%} #f2b705
+                {%- elif d.class == 'WithHelmet' -%} #3fa34d
+                {%- else -%} #8b9096
+                {%- endif -%}
+              "></span>
+              {{ d.class }}
+            </span>
+            <span class="conf">{{ d.confidence }}% confidence</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="actions">
+      <a href="/" class="btn btn-primary">Scan Another Image</a>
+      <a href="{{ result_image }}" download class="btn btn-outline">Download Annotated Image</a>
+    </div>
+  </div>
+
+  <footer>TRAFFIC VIOLATION DETECTION &middot; LOCAL INFERENCE &middot; NO IMAGES LEAVE YOUR MACHINE</footer>
+</body>
+</html>
